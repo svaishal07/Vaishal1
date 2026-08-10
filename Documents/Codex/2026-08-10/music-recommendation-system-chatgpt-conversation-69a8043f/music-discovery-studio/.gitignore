@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+music_discovery.db
+test_music_discovery.db
+*.db-journal
+.env

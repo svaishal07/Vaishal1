@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a13">
+  <title>{% if mode == 'signup' %}Create your profile{% else %}Welcome back{% endif %} — Resonance</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="auth-page" data-mode="{{ mode }}">
+  <a class="skip-link" href="#auth-main">Skip to content</a>
+  <div class="aurora aurora-one" aria-hidden="true"></div><div class="aurora aurora-two" aria-hidden="true"></div>
+  <header class="site-header"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">R</span> resonance<span class="brand-dot">.</span></a><a class="text-link" href="/discover">Explore as guest <span aria-hidden="true">→</span></a></header>
+  <main id="auth-main" class="auth-layout">
+    <section class="auth-aside" aria-hidden="true"><p class="kicker"><span></span> Your taste, in motion</p><h1>Keep the feeling<br><em>with you.</em></h1><p>Your profile remembers the signals you choose—not just what you played.</p><div class="auth-orb"><i></i><i></i><i></i></div></section>
+    <section class="auth-card" aria-labelledby="auth-title">
+      {% if mode == 'signup' %}
+      <div id="signup-panel"><p class="eyebrow">CREATE YOUR PROFILE</p><h1 id="auth-title">Start with your sound.</h1><p class="muted">Bring this device’s guest discoveries with you when you join.</p>
+        <form id="signup-form" novalidate>
+          <label>Display name<input name="display_name" autocomplete="name" minlength="2" maxlength="80" required placeholder="What should we call you?"></label>
+          <label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+          <label>Password<input name="password" type="password" autocomplete="new-password" minlength="10" required aria-describedby="password-help"><small id="password-help">10+ characters with upper- and lowercase letters and a number.</small></label>
+          <label>Confirm password<input name="password_confirmation" type="password" autocomplete="new-password" minlength="10" required></label>
+          <label class="check-row"><input name="migrate_guest" type="checkbox" checked><span>Keep this device’s guest discoveries</span></label>
+          <p class="form-message" id="signup-message" role="alert" aria-live="polite"></p><button class="button button-primary button-full" type="submit">Create my profile <span aria-hidden="true">↗</span></button>
+        </form><p class="auth-switch">Already a member? <a href="/sign-in">Sign in</a></p>
+      </div>
+      {% else %}
+      <div id="login-panel"><p class="eyebrow">WELCOME BACK</p><h1 id="auth-title">Your next feeling<br>is waiting.</h1><p class="muted">Sign in to return to your personal discovery path.</p>
+        <form id="login-form" novalidate>
+          <label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Your password"></label>
+          <p class="form-message" id="login-message" role="alert" aria-live="polite"></p><button class="button button-primary button-full" type="submit">Sign in <span aria-hidden="true">↗</span></button>
+        </form><p class="auth-switch">New here? <a href="/sign-up">Create a profile</a></p>
+      </div>
+      {% endif %}
+    </section>
+  </main>
+  <script src="/static/auth.js"></script>
+</body>
+</html>

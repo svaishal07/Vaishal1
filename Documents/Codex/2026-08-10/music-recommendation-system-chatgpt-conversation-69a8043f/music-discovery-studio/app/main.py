@@ -543,6 +543,7 @@ def discover(
     songs = recommend(
         payload.intent, payload.mood, payload.activity, payload.language, payload.discovery, liked, disliked,
         favorite_genres=preference.genres if preference else (),
+        favorite_artists=preference.favorite_artists if preference else (),
         excluded_artists=_excluded_artists(db, actor),
         recent_song_ids=recently_seen,
         refinements=payload.refinements,
@@ -688,7 +689,8 @@ def dashboard(actor: Actor = Depends(get_actor), db: Session = Depends(get_sessi
     def picks(prompt: str, discovery: int, mood: str | None = None) -> list[dict]:
         songs = recommend(
             prompt, mood, None, preference_data["languages"][0] if preference_data["languages"] else None,
-            discovery, liked, disliked, limit=4, favorite_genres=preference_data["genres"], excluded_artists=excluded,
+            discovery, liked, disliked, limit=4, favorite_genres=preference_data["genres"],
+            favorite_artists=preference_data["favorite_artists"], excluded_artists=excluded,
             recent_song_ids=recently_seen | already_shown,
         )
         already_shown.update(song["id"] for song in songs)

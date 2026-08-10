@@ -27,10 +27,38 @@ FastAPI + Jinja templates + vanilla JavaScript/CSS
                  |
 SQLite locally  <--- DATABASE_URL ---> PostgreSQL later
                  |
-fictional catalog -> TF-IDF content ranking -> explanation payload
+fictional local catalog -> TF-IDF retrieval -> weighted reranking -> explanation payload
 ```
 
-The recommendation baseline remains intentionally understandable. `app/recommender.py` builds a TF-IDF representation from the catalog’s genre, mood, language, and tag metadata. It ranks candidates using the listener’s intent and explicit score components; the UI displays those components under “Why this?”. It is a transparent heuristic/content system, not an ML-personalization claim.
+The recommendation baseline remains intentionally understandable. `app/recommender.py` builds a TF-IDF representation from the catalog’s genre, mood, language, BPM/tempo-oriented descriptors, tags, and descriptions. It retrieves candidates from the listener’s intent, applies explicit metadata/feedback weights, then performs a small diversity-aware rerank. The UI displays those components under “Why this?”. It is a transparent content-ranking system, not an ML-personalization claim.
+
+## Recommendation pipeline
+
+The catalog contains 72 hand-authored, fully fictional tracks. Each record contains title, fictional artist, genre, mood, energy (0–1), tempo/BPM, language, popularity, year, tags, and a short descriptive field. `local_catalog()` is the intentionally small catalog-adapter seam for a future licensed provider.
+
+At request time the pipeline is:
+
+1. TF-IDF/cosine retrieval over catalog text (genre, mood, language, tags, description).
+2. Transparent weighted reranking using actual catalog and account signals: intent relevance, selected mood/language/activity, genre-family overlap, energy alignment, favorite artists, feedback affinity, familiarity/novelty, and recent exposure.
+3. A greedy diversity pass discourages repeated artist, genre, and mood combinations in one result set.
+4. Artist exclusions and disliked/skip feedback filter candidates before ranking.
+
+Every explanation is assembled from positive or negative signals that were actually applied to that track. Excluded artists never appear in a result set, so the product does not invent an exclusion explanation for a track it did not rank.
+
+## Offline evaluation
+
+`app/evaluation.py` evaluates the same public recommender against three hand-labelled local cases: calm acoustic reading, energetic workout, and instrumental study. This is an offline behavior check on the fictional dataset—not evidence of real listener satisfaction or production performance.
+
+Current deterministic results at K=5:
+
+| Metric | Result |
+| --- | ---: |
+| Precision@5 | 0.867 |
+| Recall@5 | 0.735 |
+| Intra-list diversity | 0.525 |
+| Catalog coverage across cases | 0.208 |
+
+The accompanying tests validate ranking metadata, exclusions, history rotation, explanation components, diversity, and metric calculations. A real evaluation later should use consented interaction data, temporal splits, and online product metrics.
 
 ## Main files
 
@@ -106,7 +134,7 @@ The product uses abstract gradient “album” artwork instead of copied brand a
 
 ## Honest limitations and next integration point
 
-- The 24-track catalog in `app/catalog.py` is fictional and intentionally limited.
+- The 72-track catalog in `app/catalog.py` is fictional, hand-authored, and intentionally limited.
 - No real playback, audio analysis, explicit-content metadata, or licensed music API is wired in.
 - Replace `app/catalog.py` with a licensed catalog adapter, preserving its metadata normalization and using only the provider’s approved attribution/playback paths.
 - The current development schema is created with SQLAlchemy at startup. Add Alembic revision files before multi-environment or team production deployment.

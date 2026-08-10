@@ -3,5 +3,6 @@ __pycache__/
 .venv/
 music_discovery.db
 test_music_discovery.db
+*.db
 *.db-journal
 .env

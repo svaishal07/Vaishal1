@@ -120,7 +120,7 @@ function openExplanation(song) {
   const dialog = $('#why-dialog');
   $('#why-title').textContent = `Why “${song.title}”?`;
   $('#why-summary').textContent = song.explanation?.summary || song.reason;
-  const labels = { intent_relevance: 'Intent match', mood_context_fit: 'Mood & context', feedback_affinity: 'Your feedback', popularity_familiarity: 'Familiarity', novelty: 'Novelty', diversity: 'Taste diversity', set_diversity: 'Path diversity', recent_exposure: 'Recent exposure' };
+  const labels = { intent_relevance: 'Intent match', mood_context_fit: 'Mood & context', genre_similarity: 'Genre similarity', energy_alignment: 'Energy fit', artist_preference: 'Artist preference', feedback_affinity: 'Your feedback', popularity_familiarity: 'Familiarity', novelty: 'Novelty', diversity: 'Taste diversity', set_diversity: 'Path diversity', recent_exposure: 'Recent exposure' };
   const components = song.explanation?.score_components || {};
   $('#score-components').innerHTML = Object.entries(components).map(([key, value]) => `<div><span>${labels[key] || key}</span><b>${Math.round(Number(value) * 100)}</b></div>`).join('') || '<p>No detailed score data is available for this track.</p>';
   if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');

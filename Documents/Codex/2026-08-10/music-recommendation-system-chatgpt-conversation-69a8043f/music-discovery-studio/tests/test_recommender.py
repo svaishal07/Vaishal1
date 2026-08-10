@@ -38,3 +38,26 @@ def test_diversity_selector_discourages_repeating_an_artist():
     repeated_artist = {"artist": "Same Artist", "genre": "synth pop", "mood": "happy", "language": "Hindi"}
     new_artist = {"artist": "New Artist", "genre": "synth pop", "mood": "happy", "language": "Hindi"}
     assert _diversity_adjustment(repeated_artist, selected)[0] < _diversity_adjustment(new_artist, selected)[0]
+
+
+def test_metadata_weights_surface_energy_genre_and_artist_preference():
+    songs = recommend(
+        "bright electronic music for a workout", "energetic", "workout", "English", 55, set(), set(),
+        favorite_genres={"electronic pop"}, favorite_artists={"Nila Rai"}, limit=12,
+    )
+    preferred = next(song for song in songs if song["artist"] == "Nila Rai")
+    components = preferred["explanation"]["score_components"]
+    assert components["artist_preference"] > 0
+    assert components["genre_similarity"] >= 0
+    assert components["energy_alignment"] > 0
+    assert "artist in your preferences" in preferred["reason"]
+
+
+def test_excluded_artist_is_filtered_before_reranking_and_explanations_are_grounded():
+    songs = recommend(
+        "calm acoustic reading music", "calm", "reading", "English", 55, set(), set(),
+        excluded_artists={"Paper Harbour"}, limit=8,
+    )
+    assert all(song["artist"] != "Paper Harbour" for song in songs)
+    assert all("energy_alignment" in song["explanation"]["score_components"] for song in songs)
+    assert all("transparent content-ranking" in song["explanation"]["note"] for song in songs)

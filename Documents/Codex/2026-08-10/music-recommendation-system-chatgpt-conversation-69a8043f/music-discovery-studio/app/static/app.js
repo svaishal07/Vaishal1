@@ -36,9 +36,14 @@ async function api(path, options = {}) {
 function showView(name) {
   const target = name === 'onboarding' ? 'onboarding' : ['dashboard', 'discover', 'library', 'account'].includes(name) ? name : 'discover';
   $$('.view').forEach((view) => { view.hidden = view.dataset.view !== target; });
-  $$('[data-page-link]').forEach((link) => link.classList.toggle('is-active', link.dataset.pageLink === target));
+  $$('[data-page-link]').forEach((link) => {
+    const active = link.dataset.pageLink === target;
+    link.classList.toggle('is-active', active);
+    if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+  });
   $('#primary-nav').classList.remove('is-open');
   $('#menu-toggle').setAttribute('aria-expanded', 'false');
+  $('#menu-toggle-label').textContent = 'Open navigation';
   if (target === 'dashboard') loadDashboard();
   if (target === 'library') loadLibrary();
   if (target === 'account') loadAccount();
@@ -58,11 +63,20 @@ function artClass(song) {
   return `art-${String(song.id).replace(/[^a-z0-9]/gi, '')}`;
 }
 
+function errorState(title, message, retryLabel = 'Try again') {
+  return `<div class="empty-state empty-state-error"><span aria-hidden="true">!</span><h3>${escapeHtml(title)}</h3><p>${escapeHtml(message)}</p><button class="button button-quiet" type="button" data-retry>${escapeHtml(retryLabel)}</button></div>`;
+}
+
+function attachRetry(scope, callback) {
+  $('[data-retry]', scope)?.addEventListener('click', callback);
+}
+
 function songCard(song, index = 0, section = '') {
   state.songs.set(song.id, song);
   const path = song.path_step ? `<span class="path-step"><i>${String(song.path_step).padStart(2, '0')}</i>${escapeHtml(song.path_label)}</span>` : `<span class="track-index">${String(index + 1).padStart(2, '0')}</span>`;
   const reason = song.reason || song.explanation?.summary || 'A fresh point of view for your listening moment.';
-  return `<article class="song-card" data-song-id="${escapeHtml(song.id)}"><div class="album-art ${artClass(song)}"><span>${path}</span><div class="art-orbit"></div><button class="save-button" type="button" data-save="${escapeHtml(song.id)}" aria-label="Save ${escapeHtml(song.title)}">♡</button></div><div class="song-card-copy"><div><p class="song-kicker">${escapeHtml(song.genre)} · ${escapeHtml(song.language)}</p><h3>${escapeHtml(song.title)}</h3><p class="artist-name">${escapeHtml(song.artist)}</p></div><p class="why-line"><span>Why this</span>${escapeHtml(reason)}</p><div class="card-actions"><button type="button" class="reaction like" data-feedback="like" data-song="${escapeHtml(song.id)}" aria-label="Like ${escapeHtml(song.title)}">♥</button><button type="button" class="reaction" data-feedback="skip" data-song="${escapeHtml(song.id)}" aria-label="Skip ${escapeHtml(song.title)}">−</button><button type="button" class="why-button" data-why="${escapeHtml(song.id)}">Why this? <span aria-hidden="true">↗</span></button><button type="button" class="exclude-button" data-exclude="${escapeHtml(song.artist)}" aria-label="Exclude music by ${escapeHtml(song.artist)}">×</button></div></div></article>`;
+  const energy = Math.round(Number(song.energy || 0) * 100);
+  return `<article class="song-card" data-song-id="${escapeHtml(song.id)}"><div class="album-art ${artClass(song)}"><span>${path}</span><div class="art-orbit"></div><button class="save-button" type="button" data-save="${escapeHtml(song.id)}" aria-label="Save ${escapeHtml(song.title)}">♡</button></div><div class="song-card-copy"><div><p class="song-kicker">${escapeHtml(song.genre)} · ${escapeHtml(song.language)}</p><h3>${escapeHtml(song.title)}</h3><p class="artist-name">${escapeHtml(song.artist)}</p><div class="song-details"><span>${escapeHtml(song.mood || 'open mood')}</span><span class="energy-meter" aria-label="${energy}% energy"><i style="--energy: ${energy}%"></i>${energy}% energy</span></div></div><p class="why-line"><span>Why this</span>${escapeHtml(reason)}</p><div class="card-actions"><button type="button" class="reaction like" data-feedback="like" data-song="${escapeHtml(song.id)}" aria-label="Like ${escapeHtml(song.title)}">♥</button><button type="button" class="reaction" data-feedback="skip" data-song="${escapeHtml(song.id)}" aria-label="Skip ${escapeHtml(song.title)}">−</button><button type="button" class="why-button" data-why="${escapeHtml(song.id)}">Why this? <span aria-hidden="true">↗</span></button><button type="button" class="exclude-button" data-exclude="${escapeHtml(song.artist)}" aria-label="Exclude music by ${escapeHtml(song.artist)}">×</button></div></div></article>`;
 }
 
 function attachSongInteractions(scope = document) {
@@ -128,7 +142,13 @@ async function runDiscovery(event) {
     attachSongInteractions($('#song-results'));
     results.hidden = false;
     results.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-  } catch (error) { toast(error.message); }
+  } catch (error) {
+    const results = $('#results');
+    $('#song-results').innerHTML = errorState('That path did not come through.', error.message, 'Retry this moment');
+    attachRetry($('#song-results'), () => $('#discovery-form').requestSubmit());
+    results.hidden = false;
+    toast(error.message);
+  }
   finally { submit.disabled = false; submit.innerHTML = 'Build my path <span aria-hidden="true">↗</span>'; }
 }
 
@@ -147,7 +167,7 @@ async function loadDashboard() {
     target.innerHTML = sections.map(([title, copy, songs]) => `<section class="discovery-section"><div class="section-head"><div><h2>${title}</h2><p>${copy}</p></div>${title === 'For you' ? '<a href="/discover" class="text-link">Tune a moment <span aria-hidden="true">→</span></a>' : ''}</div><div class="song-strip">${songs.map((song, index) => songCard(song, index, title)).join('')}</div></section>`).join('');
     attachSongInteractions(target);
     renderHistoryControls(data.history, target);
-  } catch (error) { target.innerHTML = `<div class="empty-state"><span>!</span><h3>Your dashboard needs a moment.</h3><p>${escapeHtml(error.message)}</p><a class="button button-quiet" href="/discover">Discover music</a></div>`; }
+  } catch (error) { target.innerHTML = errorState('Your dashboard needs a moment.', error.message, 'Retry dashboard'); attachRetry(target, loadDashboard); }
 }
 
 function renderHistoryControls(history, target) {
@@ -176,7 +196,7 @@ async function loadLibrary() {
     const data = await api('/api/library');
     target.innerHTML = data.songs.length ? data.songs.map((song, index) => songCard(song, index)).join('') : '<div class="empty-state"><span>♡</span><h3>Your library is quietly empty.</h3><p>Save a discovery when you want to return to it later.</p><a class="button button-primary" href="/discover">Find a track <span aria-hidden="true">↗</span></a></div>';
     attachSongInteractions(target);
-  } catch (error) { target.innerHTML = `<div class="empty-state"><span>!</span><h3>Couldn’t open your library.</h3><p>${escapeHtml(error.message)}</p></div>`; }
+  } catch (error) { target.innerHTML = errorState('Couldn’t open your library.', error.message, 'Retry library'); attachRetry(target, loadLibrary); }
 }
 
 async function loadAccount() {
@@ -188,7 +208,7 @@ async function loadAccount() {
     target.innerHTML = `<section class="profile-card"><span class="profile-avatar">${escapeHtml(data.user.display_name.slice(0, 1).toUpperCase())}</span><p class="eyebrow">MEMBER PROFILE</p><h2>${escapeHtml(data.user.display_name)}</h2><p>${escapeHtml(data.user.email)}</p><div class="taste-tags">${profile.genres.slice(0, 4).map(([item]) => `<span>${escapeHtml(item)}</span>`).join('') || '<span>No signals yet</span>'}</div><a href="/onboarding" class="text-link">Edit discovery preferences <span aria-hidden="true">→</span></a></section><section class="password-card"><p class="eyebrow">SECURITY</p><h2>Change password</h2><form id="password-form"><label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label><label>New password<input name="new_password" type="password" autocomplete="new-password" minlength="10" required><small>10+ characters with uppercase, lowercase, and a number.</small></label><p id="password-message" class="form-message" role="alert" aria-live="polite"></p><button class="button button-quiet" type="submit">Update password</button></form></section><section class="profile-card profile-facts"><p class="eyebrow">DISCOVERY BEHAVIOR</p><h2>${escapeHtml(profile.discovery_behavior.replace('-', ' '))}</h2><p>${profile.liked_count} liked track${profile.liked_count === 1 ? '' : 's'} currently inform your profile.</p><p class="small-copy">Excluded artists: ${profile.excluded_artists.length ? profile.excluded_artists.map(escapeHtml).join(', ') : 'None'}</p></section>`;
     $('#password-form')?.addEventListener('submit', changePassword);
     renderExclusionControls(profile, target);
-  } catch (error) { target.innerHTML = `<div class="empty-state"><span>!</span><h3>Couldn’t open your profile.</h3><p>${escapeHtml(error.message)}</p></div>`; }
+  } catch (error) { target.innerHTML = errorState('Couldn’t open your profile.', error.message, 'Retry profile'); attachRetry(target, loadAccount); }
 }
 
 function renderExclusionControls(profile, target) {
@@ -249,7 +269,8 @@ function setupControls() {
   $('#onboarding-form').addEventListener('submit', saveOnboarding);
   $('#skip-onboarding').addEventListener('click', () => window.location.assign('/discover'));
   $('#logout-button').addEventListener('click', async () => { try { await api('/api/auth/logout', { method: 'POST' }); window.location.assign('/'); } catch (error) { toast(error.message); } });
-  $('#menu-toggle').addEventListener('click', () => { const nav = $('#primary-nav'); nav.classList.toggle('is-open'); $('#menu-toggle').setAttribute('aria-expanded', nav.classList.contains('is-open')); });
+  $('#menu-toggle').addEventListener('click', () => { const nav = $('#primary-nav'); nav.classList.toggle('is-open'); const isOpen = nav.classList.contains('is-open'); $('#menu-toggle').setAttribute('aria-expanded', isOpen); $('#menu-toggle-label').textContent = isOpen ? 'Close navigation' : 'Open navigation'; });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && $('#primary-nav').classList.contains('is-open')) showView(initialPage); });
   $('.dialog-close').addEventListener('click', () => $('#why-dialog').close());
 }
 

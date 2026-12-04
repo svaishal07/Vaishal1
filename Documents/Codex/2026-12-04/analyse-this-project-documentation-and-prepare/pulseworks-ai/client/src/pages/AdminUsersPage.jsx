@@ -1,0 +1,2 @@
+import { useEffect, useState } from 'react'; import api from '../services/api';
+export default function AdminUsersPage() { const [users, setUsers] = useState([]); const [error, setError] = useState(''); useEffect(() => { api.get('/admin/users').then((r) => setUsers(r.data.data)).catch((e) => setError(e.response?.data?.message || 'Could not load users')); }, []); return <><h1>Admin users</h1>{error && <p className="error">{error}</p>}<div className="users">{users.map((user) => <p key={user.id}><b>{user.name}</b> {user.email}<span>{user.role}</span></p>)}</div></>; }

@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { addAttachment, createTask, deleteTask, getTask, listTasks, removeAttachment, updateTask } from '../controllers/taskController.js';
+import { requireAuth } from '../middleware/auth.js';
+import upload from '../middleware/upload.js';
+import { askTask, summarizeTask } from '../controllers/aiController.js';
+const router = Router();
+router.use(requireAuth);
+router.route('/').get(listTasks).post(createTask);
+router.route('/:id').get(getTask).patch(updateTask).delete(deleteTask);
+router.post('/:id/attachments', upload.single('file'), addAttachment);
+router.delete('/:id/attachments/:attachmentId', removeAttachment);
+router.post('/:id/ai/summary', summarizeTask);
+router.post('/:id/ai/ask', askTask);
+export default router;
